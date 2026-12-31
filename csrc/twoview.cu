@@ -404,6 +404,8 @@ __global__ void k_twoview(const float4 *__restrict__ kp, const float *__restrict
       oang[q] = 0;
       for (int i = 0; i < 9; i++)
         oR[q * 9 + i] = i % 4 == 0;
+      for (int i = 0; i < 3; i++)
+        ot[q * 3 + i] = 0;
     }
     if (oinl)
       for (int i = id; i < M; i += TH)
