@@ -1,5 +1,6 @@
 """Focused HIP-backend regression tests (run with FLASHSFM_BACKEND=hip)."""
 import os, subprocess, unittest
+from pathlib import Path
 import numpy as np
 import torch
 
@@ -199,7 +200,7 @@ class HipTests(unittest.TestCase):
         self.assertLess(float(np.max(err2[np.isfinite(err2)])), 2.0)
 
     def test_build_rejects_non_wave32(self):
-        r = subprocess.run(["./build_hip.sh"], env={**os.environ, "HIP_ARCH": "gfx942"},
+        r = subprocess.run(["bash", str(Path(__file__).resolve().parents[1] / "build_hip.sh")], env={**os.environ, "HIP_ARCH": "gfx942"},
                            capture_output=True, text=True)
         self.assertNotEqual(r.returncode, 0)
         self.assertIn("wave32", r.stderr)

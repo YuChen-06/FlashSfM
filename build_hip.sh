@@ -24,11 +24,13 @@ for f in csrc/*.cu; do
   o="$TMP/$(basename "$f" .cu).o"
   objs+=("$o")
   "$HIPCC" -O3 -std=c++17 -ffast-math --offload-arch="$HIP_ARCH" -DUSE_HIP -fPIC \
-    -MMD -MP -Wno-unused-command-line-argument -c "$f" -o "$o" &
+    -Wno-unused-command-line-argument -c "$f" -o "$o" &
   pids+=($!)
 done
-for p in "${pids[@]}"; do wait "$p"; done
-g++ -O3 -march=native -ffast-math -fopenmp-simd -std=c++17 -fPIC -MMD -MP -c csrc/ra.cpp -o "$TMP/ra.o"
+rc=0
+for p in "${pids[@]}"; do wait "$p" || rc=$?; done
+[ "$rc" -eq 0 ] || exit "$rc"
+g++ -O3 -march=native -ffast-math -fopenmp-simd -std=c++17 -fPIC -c csrc/ra.cpp -o "$TMP/ra.o"
 objs+=("$TMP/ra.o")
 "$HIPCC" -shared "${objs[@]}" --offload-arch="$HIP_ARCH" -o "$TMP/libflashsfm_hip.so"
 mv "$TMP/libflashsfm_hip.so" "$OUT.tmp.$$"

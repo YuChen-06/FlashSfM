@@ -2,8 +2,11 @@
 
 import ctypes, os, torch
 
+_BACKEND = os.environ.get("FLASHSFM_BACKEND", "cuda").strip().lower()
+if _BACKEND not in ("cuda", "hip"):
+    raise ValueError(f"Unsupported FLASHSFM_BACKEND={_BACKEND!r}; expected 'cuda' or 'hip'")
 _LIB = os.environ.get("FLASHSFM_LIB") or os.path.join(
-    os.path.dirname(__file__), "libflashsfm_hip.so" if os.environ.get("FLASHSFM_BACKEND") == "hip" else "libflashsfm.so"
+    os.path.dirname(__file__), "libflashsfm_hip.so" if _BACKEND == "hip" else "libflashsfm.so"
 )
 _L = ctypes.CDLL(_LIB)
 
