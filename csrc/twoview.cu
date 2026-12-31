@@ -582,5 +582,7 @@ API void fs_twoview(const float4 *kp, const float *foc, const float2 *pp, const 
                     const int *nm, int P, int K, int M, float thr, int hyps, float *R, float *t, int *ninl, float *ang,
                     float *score, uint8_t *inl, const int *sel, float fscale, const float *fsv) {
   WAVE32_GUARD();
+  if (P <= 0)
+    return;
   k_twoview<<<P, TH>>>(kp, foc, pp, pairs, match, nm, K, M, thr, hyps, R, t, ninl, ang, score, inl, sel, fscale, fsv);
 }

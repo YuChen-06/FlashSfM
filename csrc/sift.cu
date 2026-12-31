@@ -395,6 +395,8 @@ API void fs_sift_destroy(void *p) {
 API void fs_sift_run(void *p, const uint8_t *img, const int2 *size, int n, int imgBase, float4 *kp, uint8_t *desc,
                      int *cnt, float peak, float edge, int maxOri) {
   WAVE32_GUARD();
+  if (n <= 0)
+    return;
   Sift *s = (Sift *)p;
   const int B = n;
   CK(cudaMemsetAsync(s->ncand, 0, B * 4));
