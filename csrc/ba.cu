@@ -162,6 +162,7 @@ __global__ void k_gp_up(const int *__restrict__ ptr, const int *__restrict__ oc,
 API void fs_gp_build(const int *ptr, const int *oc, const float *ov, const float *c, const float *X, const float *d,
                      int nt, int n3, float lam, float hub, float *S, float *rhs, float *diag, float *Vi, double *cost,
                      float *Z, int nd) {
+  WAVE32_GUARD();
   if (nd)
     CK(cudaMemsetAsync(Z, 0, (size_t)n3 * 3 * nd * 4));
   CK(cudaMemsetAsync(S, 0, (size_t)n3 * n3 * 4));
@@ -172,6 +173,7 @@ API void fs_gp_build(const int *ptr, const int *oc, const float *ov, const float
 }
 API void fs_gp_update(const int *ptr, const int *oc, const float *ov, const float *c, const float *dc, const float *X,
                       const float *d, int nt, float lam, float hub, const float *Vi, float *X2, float *d2) {
+  WAVE32_GUARD();
   k_gp_up<<<(nt + 127) / 128, 128>>>(ptr, oc, ov, c, dc, X, d, nt, lam, hub, Vi, X2, d2);
 }
 
@@ -242,6 +244,7 @@ DEV float2 ppof(const Cam &C, int im, int gi) {
 }
 static int g_mode = 0;
 API void fs_ba_mode(int m) {
+  WAVE32_GUARD();
   g_mode = m;
 }
 #define LOADCAM(o)                                                                                                     \
@@ -442,6 +445,7 @@ __global__ void k_ba_cam(int N, int G, const float *dx, const float *R, const fl
 API void fs_ba_build(const int *ptr, const int *oc, const float2 *xy, const float *R, const float *c, const float *intr,
                      const int *ci, const float2 *pp, const float *X, int nt, int N, int n, float lam, float scale,
                      float *S, float *rhs, float *diag, float *Wo, float *Vi, double *cost, float *Z, int nd) {
+  WAVE32_GUARD();
   if (nd)
     CK(cudaMemsetAsync(Z, 0, (size_t)n * 3 * nd * 4));
   CK(cudaMemsetAsync(S, 0, (size_t)n * n * 4));
@@ -455,6 +459,7 @@ API void fs_ba_build(const int *ptr, const int *oc, const float2 *xy, const floa
 API void fs_ba_update(const int *ptr, const int *oc, const int *ci, int nt, int N, int G, const float *dx,
                       const float *Wo, const float *Vi, const float *R, const float *c, const float *intr,
                       const float *X, float *R2, float *c2, float *intr2, float *X2) {
+  WAVE32_GUARD();
   const bool p4 = g_mode & 2;
   (p4 ? k_ba_pts<4> : k_ba_pts<2>)<<<(nt + 127) / 128, 128>>>(ptr, oc, ci, nt, N, dx, Wo, Vi, X, X2);
   (p4 ? k_ba_cam<4> : k_ba_cam<2>)<<<(max(N, G) + 127) / 128, 128>>>(N, G, dx, R, c, intr, R2, c2, intr2);
@@ -541,6 +546,7 @@ __global__ void k_tri(const int *__restrict__ ptr, const int *__restrict__ oc, c
 API void fs_triangulate(const int *ptr, const int *oc, const float2 *xy, const float *R, const float *c,
                         const float *intr, const int *ci, const float2 *pp, int nt, float scale, int iters, int init,
                         float *X) {
+  WAVE32_GUARD();
   Cam C = {R, c, intr, ci, pp, g_mode & 1, g_mode & 2 ? 4 : 2};
   k_tri<<<(nt + 127) / 128, 128>>>(ptr, oc, xy, C, nt, scale * scale, iters, init, X);
 }
@@ -576,6 +582,7 @@ __global__ void k_stat(const int *__restrict__ ptr, const int *__restrict__ oc, 
 API void fs_stats(const int *ptr, const int *oc, const float2 *xy, const float *R, const float *c, const float *intr,
                   const int *ci, const float2 *pp, const float *X, int nt, float thr, uint8_t *keep, int *len,
                   float *cosang, float *err) {
+  WAVE32_GUARD();
   Cam C = {R, c, intr, ci, pp, g_mode & 1, g_mode & 2 ? 4 : 2};
   k_stat<<<(nt + 127) / 128, 128>>>(ptr, oc, xy, C, X, nt, thr * thr, keep, len, cosang, err);
 }

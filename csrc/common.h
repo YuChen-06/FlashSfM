@@ -29,3 +29,17 @@
 #define API extern "C" __attribute__((visibility("default")))
 #define HD __host__ __device__ __forceinline__
 #define DEV __device__ __forceinline__
+#ifdef USE_HIP
+static inline void sf_check_wave32(const char *fn) {
+  int dev = 0, warp = 0;
+  CK(hipGetDevice(&dev));
+  CK(hipDeviceGetAttribute(&warp, hipDeviceAttributeWarpSize, dev));
+  if (warp != 32) {
+    fprintf(stderr, "FlashSfM HIP backend requires wave32 (AMD RDNA), but device warp size is %d (%s)\n", warp, fn);
+    abort();
+  }
+}
+#define WAVE32_GUARD() sf_check_wave32(__func__)
+#else
+#define WAVE32_GUARD() ((void)0)
+#endif

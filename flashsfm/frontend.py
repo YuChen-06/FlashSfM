@@ -115,9 +115,9 @@ def match(desc, cnt, pairs, K=4096, M=1024, tile=None, ratio=0.8, maxd=0.7):
 def two_view(kp, foc, pp, pairs, m, nm, thr=2.0, hyps=2, sel=None, fscale=1.0, want_inl=True, fsv=None):
     P = pairs.shape[0] if sel is None else sel.shape[0]
     K, M = kp.shape[1], m.shape[1]
-    R = torch.empty(P, 3, 3, device=DEV)
-    t = torch.empty(P, 3, device=DEV)
-    n = torch.empty(P, dtype=torch.int32, device=DEV)
+    R = torch.eye(3, device=DEV).expand(P, 3, 3).contiguous()
+    t = torch.zeros(P, 3, device=DEV)
+    n = torch.zeros(P, dtype=torch.int32, device=DEV)
     a = torch.empty(P, device=DEV)
     s = torch.empty(P, device=DEV)
     inl = torch.empty(P, M, dtype=torch.uint8, device=DEV) if want_inl else None

@@ -57,6 +57,7 @@ __global__ void k_vote(const uint16_t *S, int k, int stride, int ia, int ib, int
 }
 API void fs_vote(const uint16_t *S, int k, int stride, int na, int nb, int ia, int ib, int N, const int *cnt,
                  int *votes, float ratio, float maxd) {
+  WAVE32_GUARD();
   k_vote<<<dim3((na * k + 7) / 8, nb), 256>>>(S, k, stride, ia, ib, nb, N, cnt, votes, ratio, maxd);
 }
 
@@ -106,6 +107,7 @@ __global__ void k_emit(int K, int p0, const unsigned *best, unsigned *col, int2 
 }
 API void fs_match(const uint16_t *S, int K, int P, int p0, const int2 *pairs, const int *cnt, unsigned *best,
                   unsigned *col, int2 *match, int *nm, int M, float ratio, float maxd) {
+  WAVE32_GUARD();
   CK(cudaMemsetAsync(col, 0, (size_t)P * K * 4));
   k_rows<<<dim3((K + 7) / 8, P), 256>>>(S, K, p0, pairs, cnt, best, col, ratio, maxd);
   k_emit<<<P, 256>>>(K, p0, best, col, match, nm, M);
@@ -157,6 +159,7 @@ __global__ void k_init(int *L, int n) {
 }
 API void fs_tracks(int *L, int n, const int2 *pairs, const int2 *match, const uint8_t *inl, const int *nm,
                    const uint8_t *use, int K, int M, int P) {
+  WAVE32_GUARD();
   k_init<<<(n + 255) / 256, 256>>>(L, n);
   k_hook<<<(unsigned)(((size_t)P * M + 255) / 256), 256>>>(L, pairs, match, inl, nm, use, K, M, P);
   k_flat<<<(n + 255) / 256, 256>>>(L, n);
