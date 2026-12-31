@@ -1,8 +1,11 @@
-"""ctypes binding to the CUDA library. Tensors are passed as raw device pointers."""
+"""ctypes binding to the GPU library. Tensors are passed as raw device pointers."""
 
 import ctypes, os, torch
 
-_L = ctypes.CDLL(os.path.join(os.path.dirname(__file__), "libflashsfm.so"))
+_LIB = os.environ.get("FLASHSFM_LIB") or os.path.join(
+    os.path.dirname(__file__), "libflashsfm_hip.so" if os.environ.get("FLASHSFM_BACKEND") == "hip" else "libflashsfm.so"
+)
+_L = ctypes.CDLL(_LIB)
 
 
 def _c(a):

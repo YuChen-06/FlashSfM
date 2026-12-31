@@ -1,6 +1,11 @@
 // Reductions over half-precision similarity tiles + union-find track building.
 #include "common.h"
+#ifndef USE_HIP
 #include <cuda_fp16.h>
+#define SHFL_MASK ~0u
+#else
+#define SHFL_MASK ~0ull
+#endif
 #define TOP2(v)                                                                                                        \
   {                                                                                                                    \
     unsigned v_ = (v);                                                                                                 \
@@ -22,7 +27,7 @@ DEV void warp_top2(const uint64_t *row, int n, unsigned &b1, unsigned &b2) {
     TOP2((hi & 0xffff0000u) | (j + 3));
   }
   for (int s = 16; s; s >>= 1) {
-    unsigned o1 = __shfl_xor_sync(~0u, b1, s), o2 = __shfl_xor_sync(~0u, b2, s);
+    unsigned o1 = __shfl_xor_sync(SHFL_MASK, b1, s), o2 = __shfl_xor_sync(SHFL_MASK, b2, s);
     unsigned hi = max(b1, o1), lo = min(b1, o1);
     b2 = max(lo, max(b2, o2));
     b1 = hi;
