@@ -24,6 +24,8 @@ class FakeImages:
 class BoundaryTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
+        assert os.environ.get("FLASHSFM_BACKEND") == "hip", "run with FLASHSFM_BACKEND=hip"
+        assert lib._BACKEND == "hip"
         assert torch.cuda.is_available()
         torch.cuda.synchronize()
 

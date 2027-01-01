@@ -2,7 +2,18 @@
 # Build the HIP backend (flashsfm/libflashsfm_hip.so). Select it with FLASHSFM_BACKEND=hip.
 set -euo pipefail
 cd "$(dirname "$0")"
-HIP_ARCH=${HIP_ARCH:-gfx1103}
+if [ -z "${HIP_ARCH:-}" ]; then
+  for tool in rocm_agent_enumerator /opt/rocm/bin/rocm_agent_enumerator; do
+    if command -v "$tool" >/dev/null 2>&1; then
+      HIP_ARCH=$("$tool" 2>/dev/null | awk '/^gfx[0-9a-z]+$/ && $0 != "gfx000" {print; exit}')
+      [ -n "${HIP_ARCH:-}" ] && break
+    fi
+  done
+fi
+if [ -z "${HIP_ARCH:-}" ]; then
+  echo "No AMD GPU architecture detected; set HIP_ARCH explicitly (e.g. HIP_ARCH=gfx1103)" >&2
+  exit 1
+fi
 case "$HIP_ARCH" in
   gfx10*|gfx11*|gfx12*) ;;
   *) echo "unsupported HIP_ARCH=$HIP_ARCH: FlashSfM requires wave32 (gfx10xx/gfx11xx/gfx12xx)" >&2; exit 1 ;;

@@ -4,17 +4,22 @@ Measured on an AMD Radeon 780M (`gfx1103`, wave32) with ROCm 10.2.0,
 HIP 7.17 and PyTorch 2.16.0+rocm10.2. The HIP backend builds and passes the
 SfM regression suite; it is not yet at CUDA parity for every accuracy check.
 
-## Build and test
+## Environment, build and test
+
+Make a separate Python 3.12 environment with a ROCm build of PyTorch and the
+non-CUDA packages from `requirements.txt`; do not use `setup/install.sh` or the
+CUDA-pinned `torch` line in `requirements.txt`. Use that environment's
+interpreter below. The CUDA installation path and default backend are unchanged.
 
 ```bash
-HIP_ARCH=gfx1103 ./build_hip.sh
-FLASHSFM_BACKEND=hip PYTHONPATH=. python tests/test_hip_sfm.py
-FLASHSFM_BACKEND=hip PYTHONPATH=. python tests/test_hip_boundaries.py
+HIP_ARCH=gfx1103 ./build_hip.sh   # or omit HIP_ARCH to auto-detect
+FLASHSFM_BACKEND=hip PYTHONPATH=. .venv-rocm/bin/python tests/test_hip_sfm.py
+FLASHSFM_BACKEND=hip PYTHONPATH=. .venv-rocm/bin/python tests/test_hip_boundaries.py
 ```
 
 The library is loaded only when `FLASHSFM_BACKEND=hip`; CUDA remains the
-default. The build rejects non-wave32 architectures, and both GPU API entry
-points reject wave64 devices at runtime.
+default. The build rejects non-wave32 architectures, and all HIP API entry
+points reject non-wave32 devices at runtime.
 
 ## Validation summary (gfx1103, serial GPU runs)
 
@@ -34,16 +39,15 @@ points reject wave64 devices at runtime.
   cached blocks to 0 MiB after releasing results and `empty_cache()`. Direct
   HIP allocations and cached SIFT contexts are not covered by those counters.
 
-See the repository's associated validation report/logs for per-scene numbers
-and hardware details.
-
 ## Known limitations
 
 - Only offline SfM is ported. The Gaussian trainer remains the CUDA InstantGS
   backend; `try_it.py` / photo-to-Gaussian scripts still need CUDA.
 - HIP is wave32-only (gfx10xx/gfx11xx/gfx12xx).
-- Temple accuracy is not yet reliable; Mip-NeRF 360 per-scene means are below
-  the upstream CUDA results and run-to-run variance has not been fully
+- `vote` and `match` pack column indices into 16 bits, so `k, K <= 65536` is
+  required; larger feature counts are not supported.
+- Temple accuracy is not yet reliable; aggregate Mip-NeRF 360 AUC is slightly
+  below the upstream CUDA reference and run-to-run variance has not been fully
   characterized on a second AMD GPU.
 - The frontend validates device focal tensors with host synchronizations in
   `two_view`; this is a small synchronization cost on the hot path.
