@@ -22,10 +22,10 @@ points reject wave64 devices at runtime.
   error < 0.07 deg, 3/3 repeated runs pass.
 - **Mip-NeRF 360 SfM-only benchmark (9 scenes × fastest/fine × 3 runs):**
   18/18 configurations, 54/54 timed runs, no failures. Aggregate AUC@1/@5 is
-  88.79/97.60 (fastest) and 91.12/98.19 (fine), close to the upstream reference
+  88.98/97.73 (fastest) and 91.14/98.20 (fine), close to the upstream reference
   numbers (different GPU, not a same-host CUDA comparison). Fastest `bicycle`
   registers 193/194 views in 3/3 runs; the other configurations register all
-  views.
+  views. Peak sampled process RSS is 0.70-1.13 GiB.
 - **Temple (16 views, GT focal 1520.4): FAIL (accuracy).** All 16 images
   register, but focal error and rotation error exceed the strict thresholds
   (e.g. clean-apply runs: focal +3.1% to +17.1%, rotation max 3.75–15.2 deg).
