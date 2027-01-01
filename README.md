@@ -111,9 +111,12 @@ The HIP backend is an experimental, wave32-only port for AMD RDNA GPUs (gfx10xx/
 
 `HIP_ARCH` is optional: if unset, the build queries `rocm_agent_enumerator`
 and requires an explicit value when no GPU can be detected. The build fails
-fast on non-wave32 architectures. The port currently changes only the native
-SfM library (SIFT, matching, tracks, global positioning, bundle adjustment,
-dense matching, two-view geometry, and rotation averaging); the Gaussian
+fast on non-wave32 architectures. `BUILD_DIR` defaults to `build/hip-$HIP_ARCH`
+and is replaced only after a successful build; an existing directory not
+created by this script is left untouched and rejected. The port currently
+changes only the native SfM library (SIFT, matching, tracks, global
+positioning, bundle adjustment, dense matching, two-view geometry, and
+rotation averaging); the Gaussian
 trainer is still the upstream CUDA InstantGS, so the photo-to-Gaussian scripts
 above still need CUDA. On gfx1103, Mip-NeRF 360 quality and repeatability are
 not yet at CUDA parity; see `docs/AMD_ROCm_HIP.md` for measured validation

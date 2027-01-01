@@ -24,11 +24,32 @@ if ! command -v "$HIPCC" >/dev/null 2>&1; then
   else echo "hipcc not found; set HIPCC or install ROCm" >&2; exit 1; fi
 fi
 BUILD=${BUILD_DIR:-build/hip-$HIP_ARCH}
+while [[ "$BUILD" == */ && "$BUILD" != "/" ]]; do BUILD=${BUILD%/}; done
+case "$BUILD" in
+  ""|"/"|"."|"..") echo "Invalid BUILD_DIR=$BUILD" >&2; exit 2 ;;
+esac
 OUT=flashsfm/libflashsfm_hip.so
-TMP="$BUILD.tmp.$$"
-rm -rf "$TMP"
-mkdir -p "$TMP" "$(dirname "$OUT")"
-trap 'rm -rf "$TMP" "$OUT.tmp.$$"' EXIT
+MARKER=.flashsfm-hip-build
+MARKER_VALUE=flashsfm-hip-build-v1
+is_build_dir() {
+  [ -d "$1" ] && [ ! -L "$1" ] && [ -f "$1/$MARKER" ] && [ ! -L "$1/$MARKER" ] &&
+    [ "$(cat "$1/$MARKER" 2>/dev/null)" = "$MARKER_VALUE" ]
+}
+if [ -e "$BUILD" ] || [ -L "$BUILD" ]; then
+  if ! is_build_dir "$BUILD"; then
+    echo "BUILD_DIR=$BUILD already exists and is not a FlashSfM build directory; refusing to replace it" >&2
+    exit 1
+  fi
+fi
+mkdir -p -- "$(dirname -- "$BUILD")" "$(dirname -- "$OUT")"
+TMP=$(mktemp -d -- "${BUILD}.tmp.XXXXXX")
+OUT_TMP=
+cleanup() {
+  rm -rf -- "$TMP"
+  [ -z "$OUT_TMP" ] || rm -f -- "$OUT_TMP"
+}
+trap cleanup EXIT
+printf '%s\n' "$MARKER_VALUE" > "$TMP/$MARKER"
 pids=()
 objs=()
 for f in csrc/*.cu; do
@@ -44,9 +65,17 @@ for p in "${pids[@]}"; do wait "$p" || rc=$?; done
 g++ -O3 -march=native -ffast-math -fopenmp-simd -std=c++17 -fPIC -c csrc/ra.cpp -o "$TMP/ra.o"
 objs+=("$TMP/ra.o")
 "$HIPCC" -shared "${objs[@]}" --offload-arch="$HIP_ARCH" -o "$TMP/libflashsfm_hip.so"
-mv "$TMP/libflashsfm_hip.so" "$OUT.tmp.$$"
-mv "$OUT.tmp.$$" "$OUT"
-rm -rf "$BUILD"
-mv "$TMP" "$BUILD"
+OUT_TMP=$(mktemp -- "${OUT}.tmp.XXXXXX")
+mv -- "$TMP/libflashsfm_hip.so" "$OUT_TMP"
+if [ -e "$BUILD" ] || [ -L "$BUILD" ]; then
+  if ! is_build_dir "$BUILD"; then
+    echo "BUILD_DIR=$BUILD changed while building; refusing to replace it" >&2
+    exit 1
+  fi
+  rm -rf -- "$BUILD"
+fi
+mv -- "$TMP" "$BUILD"
+mv -f -- "$OUT_TMP" "$OUT"
 trap - EXIT
+OUT_TMP=
 echo "built $OUT for $HIP_ARCH"

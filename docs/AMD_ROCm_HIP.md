@@ -19,7 +19,10 @@ FLASHSFM_BACKEND=hip PYTHONPATH=. .venv-rocm/bin/python tests/test_hip_boundarie
 
 The library is loaded only when `FLASHSFM_BACKEND=hip`; CUDA remains the
 default. The build rejects non-wave32 architectures, and all HIP API entry
-points reject non-wave32 devices at runtime.
+points reject non-wave32 devices at runtime. `BUILD_DIR` defaults to
+`build/hip-$HIP_ARCH` (relative to the repo root); the build replaces it only
+after a successful compile and refuses to overwrite directories not marked by
+a previous build.
 
 ## Validation summary (gfx1103, serial GPU runs)
 
