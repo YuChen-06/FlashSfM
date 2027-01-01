@@ -163,8 +163,17 @@ API void fs_gp_build(const int *ptr, const int *oc, const float *ov, const float
                      int nt, int n3, float lam, float hub, float *S, float *rhs, float *diag, float *Vi, double *cost,
                      float *Z, int nd) {
   WAVE32_GUARD();
-  if (nt <= 0)
+  if (nt <= 0) {
+    if (n3 > 0) {
+      if (nd)
+        CK(cudaMemsetAsync(Z, 0, (size_t)n3 * 3 * nd * 4));
+      CK(cudaMemsetAsync(S, 0, (size_t)n3 * n3 * 4));
+      CK(cudaMemsetAsync(rhs, 0, n3 * 4));
+      CK(cudaMemsetAsync(diag, 0, n3 * 4));
+    }
+    CK(cudaMemsetAsync(cost, 0, 8));
     return;
+  }
   if (nd)
     CK(cudaMemsetAsync(Z, 0, (size_t)n3 * 3 * nd * 4));
   CK(cudaMemsetAsync(S, 0, (size_t)n3 * n3 * 4));
@@ -450,8 +459,17 @@ API void fs_ba_build(const int *ptr, const int *oc, const float2 *xy, const floa
                      const int *ci, const float2 *pp, const float *X, int nt, int N, int n, float lam, float scale,
                      float *S, float *rhs, float *diag, float *Wo, float *Vi, double *cost, float *Z, int nd) {
   WAVE32_GUARD();
-  if (nt <= 0)
+  if (nt <= 0) {
+    if (n > 0) {
+      if (nd)
+        CK(cudaMemsetAsync(Z, 0, (size_t)n * 3 * nd * 4));
+      CK(cudaMemsetAsync(S, 0, (size_t)n * n * 4));
+      CK(cudaMemsetAsync(rhs, 0, n * 4));
+      CK(cudaMemsetAsync(diag, 0, n * 4));
+    }
+    CK(cudaMemsetAsync(cost, 0, 8));
     return;
+  }
   if (nd)
     CK(cudaMemsetAsync(Z, 0, (size_t)n * 3 * nd * 4));
   CK(cudaMemsetAsync(S, 0, (size_t)n * n * 4));

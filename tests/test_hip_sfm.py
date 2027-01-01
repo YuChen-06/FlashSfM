@@ -29,32 +29,6 @@ class HipTests(unittest.TestCase):
         assert torch.cuda.is_available()
         torch.cuda.synchronize()
 
-    def test_twoview_short_and_degenerate_write_zero_translation(self):
-        # Exercise the kernel directly so the test covers the kernel, not only Python prefill.
-        for n in (0, 16):
-            K, M = 16, 16
-            kp = torch.zeros(1, K, 4, device=DEV) if n == 16 else torch.rand(1, K, 4, device=DEV)
-            foc = torch.ones(1, device=DEV)
-            pp = torch.zeros(1, 2, device=DEV)
-            pairs = torch.tensor([[0, 0]], dtype=torch.int32, device=DEV)
-            match = torch.zeros(1, M, 2, dtype=torch.int32, device=DEV)
-            nm = torch.tensor([n], dtype=torch.int32, device=DEV)
-            R = torch.full((1, 3, 3), 7.0, device=DEV)
-            t = torch.full((1, 3), 9.0, device=DEV)
-            ninl = torch.full((1,), 4, dtype=torch.int32, device=DEV)
-            ang = torch.ones(1, device=DEV)
-            score = torch.ones(1, device=DEV)
-            inl = torch.ones(1, M, dtype=torch.uint8, device=DEV)
-            lib.call("fs_twoview", kp, foc, pp, pairs, match, nm, 1, K, M, 2.0, 2,
-                     R, t, ninl, ang, score, inl, None, 1.0, None)
-            torch.cuda.synchronize()
-            np.testing.assert_array_equal(t.cpu().numpy(), np.zeros((1, 3), np.float32))
-            np.testing.assert_array_equal(R.cpu().numpy(), np.eye(3, dtype=np.float32)[None])
-            self.assertEqual(int(ninl.item()), 0)
-            self.assertEqual(float(ang.item()), 0.0)
-            self.assertEqual(float(score.item()), 0.0)
-            self.assertEqual(int(inl.sum().item()), 0)
-
     def test_frontend_extract_vote_match_twoview(self):
         g = torch.Generator().manual_seed(7)
         base = (torch.rand((1, 160, 160), generator=g) * 255).to(torch.uint8)

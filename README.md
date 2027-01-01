@@ -106,9 +106,10 @@ The HIP backend is an experimental, wave32-only port for AMD RDNA GPUs (gfx10xx/
 
     HIP_ARCH=gfx1103 ./build_hip.sh
     FLASHSFM_BACKEND=hip PYTHONPATH=. python tests/test_hip_sfm.py
+    FLASHSFM_BACKEND=hip PYTHONPATH=. python tests/test_hip_boundaries.py
     FLASHSFM_BACKEND=hip python benchmarks/sfm/ours.py fastest,fine m360 --rep 5
 
-The build fails fast on non-wave32 architectures. The port currently changes only the native SfM library (SIFT, matching, tracks, global positioning, bundle adjustment, dense matching, two-view geometry, and rotation averaging); the Gaussian trainer is still the upstream CUDA InstantGS. On gfx1103, Mip-NeRF 360 quality and repeatability are not yet at CUDA parity; see the validation notes accompanying this patch before using it for production.
+The build fails fast on non-wave32 architectures. The port currently changes only the native SfM library (SIFT, matching, tracks, global positioning, bundle adjustment, dense matching, two-view geometry, and rotation averaging); the Gaussian trainer is still the upstream CUDA InstantGS, so the photo-to-Gaussian scripts above still need CUDA. On gfx1103, Mip-NeRF 360 quality and repeatability are not yet at CUDA parity; see `docs/AMD_ROCm_HIP.md` for measured validation results and known limitations.
 
 ## Use
 Your own photos or video, with a stopwatch; the results are saved as a `.ply` model and a COLMAP-format camera model:

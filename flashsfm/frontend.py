@@ -1,6 +1,6 @@
 """Images -> features -> verified pairs. Everything stays on the GPU."""
 
-import torch, ctypes, time
+import math, torch, ctypes, time
 from .lib import call
 
 DEV = "cuda"
@@ -138,12 +138,6 @@ def match(desc, cnt, pairs, K=4096, M=1024, tile=None, ratio=0.8, maxd=0.7):
 
 
 def two_view(kp, foc, pp, pairs, m, nm, thr=2.0, hyps=2, sel=None, fscale=1.0, want_inl=True, fsv=None):
-    if foc.numel() == 0 or not bool(torch.isfinite(foc).all()) or not bool((foc > 0).all()):
-        raise ValueError("foc must contain finite positive focal lengths")
-    if not (fscale > 0 and torch.isfinite(torch.tensor(fscale))):
-        raise ValueError("fscale must be finite and positive")
-    if fsv is not None and (fsv.numel() == 0 or not bool(torch.isfinite(fsv).all()) or not bool((fsv > 0).all())):
-        raise ValueError("fsv must contain finite positive focal scales")
     P = pairs.shape[0] if sel is None else sel.shape[0]
     K, M = kp.shape[1], m.shape[1]
     if P == 0:
@@ -153,6 +147,12 @@ def two_view(kp, foc, pp, pairs, m, nm, thr=2.0, hyps=2, sel=None, fscale=1.0, w
                 torch.empty(0, device=DEV),
                 torch.empty(0, device=DEV),
                 torch.empty(0, M, dtype=torch.uint8, device=DEV) if want_inl else None)
+    if foc.numel() == 0 or not bool(torch.isfinite(foc).all()) or not bool((foc > 0).all()):
+        raise ValueError("foc must contain finite positive focal lengths")
+    if not (math.isfinite(fscale) and fscale > 0):
+        raise ValueError("fscale must be finite and positive")
+    if fsv is not None and (fsv.numel() == 0 or not bool(torch.isfinite(fsv).all()) or not bool((fsv > 0).all())):
+        raise ValueError("fsv must contain finite positive focal scales")
     R = torch.eye(3, device=DEV).expand(P, 3, 3).contiguous()
     t = torch.zeros(P, 3, device=DEV)
     n = torch.zeros(P, dtype=torch.int32, device=DEV)

@@ -2,22 +2,22 @@
 # Build the HIP backend (flashsfm/libflashsfm_hip.so). Select it with FLASHSFM_BACKEND=hip.
 set -euo pipefail
 cd "$(dirname "$0")"
-HIPCC=${HIPCC:-hipcc}
-if ! command -v "$HIPCC" >/dev/null 2>&1; then
-  if [ -x /opt/rocm/bin/hipcc ]; then HIPCC=/opt/rocm/bin/hipcc
-  else echo "hipcc not found; set HIPCC or install ROCm" >&2; exit 1; fi
-fi
 HIP_ARCH=${HIP_ARCH:-gfx1103}
 case "$HIP_ARCH" in
   gfx10*|gfx11*|gfx12*) ;;
   *) echo "unsupported HIP_ARCH=$HIP_ARCH: FlashSfM requires wave32 (gfx10xx/gfx11xx/gfx12xx)" >&2; exit 1 ;;
 esac
+HIPCC=${HIPCC:-hipcc}
+if ! command -v "$HIPCC" >/dev/null 2>&1; then
+  if [ -x /opt/rocm/bin/hipcc ]; then HIPCC=/opt/rocm/bin/hipcc
+  else echo "hipcc not found; set HIPCC or install ROCm" >&2; exit 1; fi
+fi
 BUILD=${BUILD_DIR:-build/hip-$HIP_ARCH}
 OUT=flashsfm/libflashsfm_hip.so
 TMP="$BUILD.tmp.$$"
 rm -rf "$TMP"
 mkdir -p "$TMP" "$(dirname "$OUT")"
-trap 'rm -rf "$TMP"' EXIT
+trap 'rm -rf "$TMP" "$OUT.tmp.$$"' EXIT
 pids=()
 objs=()
 for f in csrc/*.cu; do
